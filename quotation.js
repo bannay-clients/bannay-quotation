@@ -10,7 +10,6 @@
   const rows = document.getElementById('serviceRows');
   const termRows = document.getElementById('termRows');
   const addTerm = document.getElementById('addTerm');
-  const approvalToggle = document.getElementById('showApproval');
   const status = document.getElementById('saveStatus');
   const suggestionsStatus = document.getElementById('suggestionsStatus');
   const historyStatus = document.getElementById('historyStatus');
@@ -43,7 +42,7 @@
       quoteNumber: '', issueDate: localDate(now), requestId: crypto.randomUUID(), issuedQuoteId: '',
       quoteTitle: '', projectName: '', clientName: '', contactName: '', scopeNotes: '', terms: '', termItems: [],
       taxNote: TAX_NOTE,
-      showApproval: false, approvalRepresentative: '', approvalDate: '',
+      approvalRepresentative: '', approvalDate: '',
       coordinator: 'أنس عمر', phone: '0599599527',
       services: [{ id: crypto.randomUUID(), name: '', performer: '', duration: '', quantity: 1, price: '' }]
     };
@@ -78,7 +77,7 @@
     for (const id of fieldIds) draft[id] = document.getElementById(id).value.trim();
     draft.termItems = Array.from(termRows.querySelectorAll('textarea'), input => input.value.trim()).filter(Boolean);
     draft.terms = draft.termItems.join('\n');
-    draft.showApproval = approvalToggle.checked;
+    draft.showApproval = true;
     draft.services = services.map(({ id, name, performer, duration, quantity, price }) => ({
       id, name: name.trim(), performer: performer.trim(), duration: duration.trim(), quantity, price
     }));
@@ -141,7 +140,8 @@
       { key: 'name', label: 'الخدمة', visible: visibleServices.some(service => service.name || service.performer) },
       { key: 'duration', label: 'المدة', visible: visibleServices.some(service => service.duration) },
       { key: 'quantity', label: 'العدد', visible: visibleServices.some(service => service.quantity !== '') },
-      { key: 'price', label: 'سعر الوحدة (ر.س)', visible: visibleServices.some(service => service.price !== '') }
+      { key: 'price', label: 'سعر الوحدة (ر.س)', visible: visibleServices.some(service => service.price !== '') },
+      { key: 'total', label: 'إجمالي البند (ر.س)', visible: visibleServices.some(hasLineTotal) }
     ].filter(column => column.visible);
     const head = document.getElementById('viewServiceHead');
     const body = document.getElementById('viewServices');
@@ -167,6 +167,8 @@
           if (service.performer) cell.appendChild(makeElement('span', 'paper-service-detail', `المنفذ: ${service.performer}`));
         } else if (key === 'price') {
           if (service.price !== '') cell.appendChild(amountNumber(service.price));
+        } else if (key === 'total') {
+          if (hasLineTotal(service)) cell.appendChild(amountNumber(lineTotal));
         } else {
           cell.textContent = service[key];
         }
@@ -219,8 +221,6 @@
       return line;
     }));
 
-    showIf('approvalFields', data.showApproval);
-    showIf('viewApproval', data.showApproval);
     setText('viewApprovalRepresentative', data.approvalRepresentative);
     setText('viewApprovalDate', displayDate(data.approvalDate));
     setText('viewCoordinator', data.coordinator);
@@ -246,23 +246,30 @@
   }
 
   function historyKey(value) {
-    return value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
+    return value.normalize('NFKC')
+      .replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g, '')
+      .replace(/\s+/g, ' ').trim().toLocaleLowerCase('ar');
   }
 
   function addHistoryValue(history, field, value) {
     if (typeof value !== 'string' && typeof value !== 'number') return;
-    const text = String(value).trim();
-    if (!text) return;
+    let text = String(value).trim();
+    const key = historyKey(text);
+    if (!key) return;
+    if (field === 'service.quantity' || field === 'service.price') {
+      const number = Number(text);
+      if (!Number.isFinite(number)) return;
+      text = String(number);
+    }
     if (!history.has(field)) history.set(field, new Map());
     const list = history.get(field);
-    const key = historyKey(text);
-    if (!list.has(key)) list.set(key, { name: text });
+    const valueKey = historyKey(text);
+    if (!list.has(valueKey)) list.set(valueKey, { name: text });
   }
 
   function collectFieldHistory(history, snapshot) {
     if (!snapshot || typeof snapshot !== 'object') return;
     for (const field of reusableFields) {
-      if (field === 'approvalRepresentative' && !snapshot.showApproval) continue;
       addHistoryValue(history, field, snapshot[field]);
     }
     const terms = Array.isArray(snapshot.termItems) ? snapshot.termItems
@@ -349,14 +356,15 @@
             const userId = signedInUser?.id;
             remove.disabled = true;
             const { data, error } = await supabase.from('quotation_service_suggestions')
-              .delete().eq('id', suggestion.id).select('id');
+              .delete().in('id', suggestion.ids).select('id');
             if (signedInUser?.id !== userId) return;
             if (error || !data?.length) {
               remove.disabled = false;
               suggestionsStatus.textContent = 'تعذّر حذف الاقتراح. حاول مرة أخرى.';
               return;
             }
-            serviceSuggestions = serviceSuggestions.filter(item => item.id !== suggestion.id);
+            serviceSuggestions = serviceSuggestions.filter(item => item !== suggestion);
+            loadServiceSuggestions();
             suggestionsStatus.textContent = `حُذف اقتراح ${suggestion.name}`;
             if (activeSuggestion === controls) {
               input.focus();
@@ -429,7 +437,7 @@
       return;
     }
     const userId = signedInUser.id;
-    const loaded = [];
+    const loaded = new Map();
     const pageSize = 1000;
     for (let from = 0; ; from += pageSize) {
       const { data, error } = await supabase.from('quotation_service_suggestions')
@@ -441,10 +449,15 @@
         suggestionsStatus.textContent = 'تعذّر تحميل اقتراحات الخدمات. أعد تحميل الصفحة.';
         return;
       }
-      loaded.push(...(data || []));
+      for (const { id, name } of data || []) {
+        const key = historyKey(name);
+        if (!key) continue;
+        if (!loaded.has(key)) loaded.set(key, { name, ids: [] });
+        loaded.get(key).ids.push(id);
+      }
       if (!data || data.length < pageSize) break;
     }
-    serviceSuggestions = loaded;
+    serviceSuggestions = Array.from(loaded.values());
     suggestionsStatus.textContent = '';
     activeSuggestion?.refresh();
   }
@@ -541,7 +554,6 @@
   function loadDraft(data) {
     activeSuggestion?.close();
     for (const id of fieldIds) document.getElementById(id).value = data[id] || '';
-    approvalToggle.checked = data.showApproval === true;
     termRows.replaceChildren();
     for (const item of data.termItems.length ? data.termItems : ['']) appendTermRow(item);
     numberTermRows();
