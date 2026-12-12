@@ -51,8 +51,6 @@ button{cursor:pointer}
 .term-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
 .term-row textarea{min-height:58px}
 .term-row button{min-height:44px;margin-block-end:4px}
-.approval-toggle{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:10px;color:var(--teal);font-size:14px;font-weight:700;cursor:pointer}
-.approval-toggle input{width:18px;height:18px;margin:0;accent-color:var(--teal)}
 .field small{font-size:12px;font-weight:400;line-height:1.5;color:var(--muted)}
 .field input,.field textarea,.service-row input{display:block;width:100%;min-width:0;border:1px solid #d8cdd2;border-radius:7px;background:#fff;color:var(--ink);padding:10px 11px;font-size:14px;font-weight:400;line-height:1.45;outline:none;transition:border-color .15s,box-shadow .15s}
 .field input{min-height:43px}
@@ -119,9 +117,11 @@ input[type="date"]{direction:ltr;text-align:right}
 .paper-services th{padding:10px 11px;background:var(--teal-soft);text-align:right;color:var(--teal-dark)}
 .paper-services th:not(:only-child)[data-column="duration"]{width:16%}
 .paper-services th:not(:only-child)[data-column="quantity"]{width:12%}
-.paper-services th:not(:only-child)[data-column="price"]{width:28%}
+.paper-services th:not(:only-child)[data-column="price"],
+.paper-services th:not(:only-child)[data-column="total"]{width:21%}
 .paper-services td{padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.6;overflow-wrap:anywhere}
-.paper-services [data-column="price"]{text-align:end}
+.paper-services [data-column="price"],
+.paper-services [data-column="total"]{text-align:end}
 .paper-amount__number{font-variant-numeric:tabular-nums}
 .paper-service-name{font-weight:700}
 .paper-service-detail{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:4px}

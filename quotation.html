@@ -7,9 +7,9 @@
     <meta name="referrer" content="no-referrer" />
     <title>منشئ عروض الأسعار | Bannay Solutions Establishment</title>
     <link rel="icon" type="image/png" href="assets/brand/bannay-favicon.png" />
-    <link rel="stylesheet" href="quotation.css?v=history-1" />
+    <link rel="stylesheet" href="quotation.css?v=history-2" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.2/dist/umd/supabase.min.js" defer></script>
-    <script src="quotation.js?v=history-1" defer></script>
+    <script src="quotation.js?v=history-2" defer></script>
   </head>
   <body>
     <header class="app-header">
@@ -75,11 +75,7 @@
               <div id="termRows" class="term-rows"></div>
               <button id="addTerm" class="button button--outline" type="button">+ إضافة بند</button>
             </fieldset>
-            <label class="approval-toggle">
-              <input id="showApproval" name="showApproval" type="checkbox" aria-controls="approvalFields" />
-              <span>إظهار مساحة اعتماد العميل</span>
-            </label>
-            <div id="approvalFields" class="field-grid field-grid--two" hidden>
+            <div class="field-grid field-grid--two">
               <label class="field"><span>اسم ممثل العميل</span><input id="approvalRepresentative" name="approvalRepresentative" maxlength="150" placeholder="اختياري" /></label>
               <label class="field"><span>تاريخ الاعتماد</span><input id="approvalDate" name="approvalDate" type="date" /></label>
             </div>
@@ -152,7 +148,7 @@
               </div>
             </section>
 
-            <section id="viewApproval" class="paper-approval" aria-labelledby="viewApprovalTitle" hidden>
+            <section id="viewApproval" class="paper-approval" aria-labelledby="viewApprovalTitle">
               <h3 id="viewApprovalTitle">اعتماد العميل</h3>
               <div class="paper-approval__fields">
                 <p><span>اسم ممثل العميل</span><bdi id="viewApprovalRepresentative" dir="auto"></bdi></p>
